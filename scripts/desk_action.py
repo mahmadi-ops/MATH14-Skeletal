@@ -87,6 +87,7 @@ TOPICS = {
     "sec-exercises-review2-practice": "review2-practice.ptx",
     "sec-exercises-review3-practice": "review3-practice.ptx",
     "sec-exercises-sample-past-exam-3": "sample-past-exam-3.ptx",
+    "sec-exercises-exam-3": "exam-3.ptx",
     "sec-exercises-review4-practice": "review4-practice.ptx",
     "sec-exercises-exam3-review-session": "exam3-review-session.ptx",
     "sec-exercises-final-review-session": "final-review-session.ptx",
