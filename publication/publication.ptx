@@ -54,6 +54,11 @@
        Must end with a slash. -->
   <html>
     <baseurl href="https://mahmadi-ops.github.io/MATH14-Skeletal/"/>
+    <!-- Google Analytics 4 (anonymous visit counts).  One property and
+         stream cover the whole mahmadi-ops.github.io domain, so the
+         other books can reuse this same ID; reports split them by page
+         path.  Web only: publication-print.ptx does not need it. -->
+    <analytics google-gst="G-HLPGGP7XJ2"/>
   </html>
 
   <!-- Table of contents down to subsections, so the sidebar lists every
