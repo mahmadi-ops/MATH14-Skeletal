@@ -19,6 +19,7 @@
   --accent: #a11d33;
   --accent-soft: #f7e6e9;
   --fill: #dfe7f2;
+  --edge: #6b7588;
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-body: "Source Serif 4", "STIX Two Text", Georgia, "Times New Roman", serif;
   color-scheme: light;
@@ -33,6 +34,7 @@
     --accent: #f27a92;
     --accent-soft: #3a1e28;
     --fill: #26334a;
+    --edge: #8590a5;
     color-scheme: dark;
   }
 }
@@ -45,10 +47,13 @@
   --accent: #f27a92;
   --accent-soft: #3a1e28;
   --fill: #26334a;
+  --edge: #8590a5;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--paper);
@@ -69,9 +74,27 @@ button {
 button:hover { border-color: var(--muted); }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-button[disabled] { opacity: 0.4; cursor: default; }
+button[disabled], button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+h1:focus, h2:focus { outline: none; }
+.skip { position: absolute; left: 0.6em; top: 0.4em; z-index: 30; transform: translateY(-400%); }
+.skip:focus { transform: none; }
+.deck[data-mode="read"] .skip { display: none; }
+kbd { font: 500 0.92em/1 var(--font-ui); border: 1px solid var(--edge); border-radius: 4px; padding: 0.15em 0.4em; background: var(--paper); white-space: nowrap; }
+.keys {
+  position: absolute; right: max(16px, 2.2vw); top: 3.4em; z-index: 20; width: min(27em, calc(100% - 32px)); max-height: calc(100% - 4.5em); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 10px; padding: 0.9em 1.1em; display: grid; gap: 0.7em;
+  font: 400 0.8em/1.4 var(--font-ui); box-shadow: 0 10px 30px rgba(10, 16, 30, 0.25);
+}
+.keys h2 { font-size: 1.25em; margin: 0; }
+.keys dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.45em 1em; align-items: baseline; }
+.keys dt { white-space: nowrap; }
+.keys dd { margin: 0; color: var(--muted); }
+.keys label { display: flex; gap: 0.5em; align-items: center; }
+.keys input { width: 1.15em; height: 1.15em; accent-color: var(--accent); }
+.keys .group { justify-content: space-between; }
 
-.deck { height: 100%; display: flex; flex-direction: column; font-size: 17px; }
+.deck { position: relative; height: 100%; display: flex; flex-direction: column; font-size: 17px; }
 .deck[data-mode="present"] { font-size: clamp(14px, min(3vh, 1.75vw), 46px); }
 
 .bar {
@@ -167,6 +190,7 @@ table.plan tr.grp:first-child td { padding-top: 0.2em; }
 .sessions table.plan { max-width: none; }
 @media (max-width: 760px) { .sessions { grid-template-columns: 1fr; } }
 figure.pf.narrow img, figure.narrow .asybox { max-width: 10.5em; }
+.figstack figure.narrow .asybox { max-width: 12.5em; }
 figure.pf.mid img, figure.mid .asybox { max-width: 13em; }
 .deck[data-mode="present"] .slide.cover .slide-inner h1 { margin-top: 0.1em; }
 .table-wrap { overflow-x: auto; }
@@ -196,6 +220,7 @@ figure.small .fig { max-width: 16em; }
 
 figure.pf { background: #ffffff; border: 1px solid var(--rule); border-radius: 10px; padding: 0.6em; }
 figure.pf img { display: block; width: 100%; max-width: 21em; height: auto; }
+figure.pf figcaption { color: #586276; }  /* the figure card stays white in the dark theme */
 figure.pf.small img { max-width: 15em; }
 figure.pf.tall img { max-width: 17em; }
 
@@ -207,6 +232,8 @@ figure.asy3d.live .asybox img { visibility: hidden; }
 figure.asy3d.live .asyframe { opacity: 1; pointer-events: auto; }
 figure.asy3d figcaption { opacity: 0; }
 figure.asy3d.live figcaption { opacity: 1; }
+.asybox:focus-within { outline: 3px solid #a11d33; outline-offset: 3px; }
+mjx-container[tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .xrefs { margin-top: 0.5em; font-size: 0.92em; }
 a.xref { color: var(--accent); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; }
@@ -214,27 +241,163 @@ a.xref:hover { border-bottom-width: 2px; }
 figure.pf.stack { gap: 0.3em; }
 figure.pf.stack img { max-width: 12em; }
 
+.figstack { display: grid; gap: 0.5em; justify-items: center; }
+.figstack figure.pf { padding: 0.35em; }
+
+/* order of play: each part's cover lists its problems; votes decide the order */
+.slide.cover h1 { font-size: 2.1em; }
+.slide.cover .lede { margin-bottom: 0.7em; max-width: none; }
+.vote { display: grid; gap: 0.6em; }
+.vote-head { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; align-items: baseline; }
+.vote-head h2 { font-size: 1em; margin: 0; }
+.vote-head p { margin: 0; font: 400 0.8em/1.3 var(--font-ui); color: var(--muted); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55em; }
+.tile {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "rank name name" "rank votes open";
+  gap: 0.35em 0.65em; align-items: center;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.55em 0.7em;
+}
+.tile .rank {
+  grid-area: rank; width: 1.9em; height: 1.9em; border-radius: 50%; display: grid; place-items: center;
+  font: 600 0.95em/1 var(--font-ui); font-variant-numeric: tabular-nums; background: var(--accent); color: var(--surface);
+}
+.tile .tname { grid-area: name; display: grid; line-height: 1.25; }
+.tile .thead { display: flex; flex-wrap: wrap; gap: 0 0.7em; align-items: baseline; }
+.tile .ttitle { font-size: 0.8em; color: var(--muted); }
+.tile .tdone { font: 600 0.66em/1.3 var(--font-ui); color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; padding: 0.1em 0.45em; }
+.tile .tvotes { grid-area: votes; display: flex; align-items: center; gap: 0.45em; font: 500 0.7em/1 var(--font-ui); color: var(--muted); }
+.tile input {
+  width: 4.4em; font: 600 1.25em/1.2 var(--font-ui); font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 6px; padding: 0.3em 0.45em;
+}
+.tile input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.tile .tpick { grid-area: votes; justify-self: start; font-size: max(0.66em, 12px); }
+.tile .topen { grid-area: open; font-size: max(0.66em, 12px); }
+.tile.done { background: transparent; }
+.tile.done .rank { background: var(--muted); }
+.vote.picking .tile { cursor: pointer; border-style: dashed; border-color: var(--accent); }
+.vote.picking .tile:not(.picked) .rank { background: var(--rule); }
+.vote-foot { display: flex; flex-wrap: wrap; gap: 0.5em 1.4em; align-items: center; justify-content: space-between; font: 400 0.76em/1.35 var(--font-ui); color: var(--muted); }
+.vote-foot .vote-order { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vote-foot .vote-text { display: grid; gap: 0.15em; margin: 0; }
+/* the reading view keeps the problems in numerical order; there the tiles are a list of contents */
+.deck[data-mode="read"] .vote .rank, .deck[data-mode="read"] .vote .tvotes, .deck[data-mode="read"] .vote .tpick, .deck[data-mode="read"] .vote .tdone,
+.deck[data-mode="read"] .vote-foot, .deck[data-mode="read"] .vote-head p { display: none; }
+.deck[data-mode="read"] .tile { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name open"; }
+/* a section's own copy: the covers list the problems in the order of that section's vote, in both views */
+.tile .thands { grid-area: votes; font: 500 0.78em/1.2 var(--font-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.deck[data-mode="read"] .vote.fixed .rank { display: grid; }
+.deck[data-mode="read"] .vote.fixed .vote-head p { display: block; }
+.deck[data-mode="read"] .vote.fixed .tile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "rank name name" "rank votes open"; }
+@media (max-width: 760px) { .tiles { grid-template-columns: 1fr; } .slide.cover h1 { font-size: 1.7em; } }
+
+/* the menu copy: the problems stay in numerical order and the cover is a menu of all twelve */
+.tiles.menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tiles.menu > li { display: grid; }
+button.tile.mitem {
+  position: relative; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "rank name";
+  width: 100%; text-align: left; white-space: normal; font: inherit; line-height: 1.25; color: var(--ink); cursor: pointer;
+}
+button.tile.mitem:hover { border-color: var(--accent); }
+.mitem .ttitle { grid-area: name; font-size: 0.92em; color: var(--ink); text-wrap: balance; }
+/* the done mark is a tab on the top edge of the tile, so the topic never rewraps when it appears */
+.mitem .tdone { position: absolute; top: -0.6em; right: 0.8em; background: var(--paper); }
+.vote.menu .vote-head { align-items: center; }
+.mtools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4em 0.9em; align-items: center; font: 400 0.76em/1.35 var(--font-ui); color: var(--muted); }
+.mtools button { font-size: max(0.9em, 12px); }
+.slide.cover .vote.menu { margin-top: 0.9em; }
+.deck[data-mode="read"] .vote.menu .vote-head p { display: block; }
+.deck[data-mode="read"] .mtools { display: none; }
+.deck[data-mode="read"] .vote.menu .rank { display: grid; }
+.deck[data-mode="read"] .mitem.done { background: var(--surface); }   /* the reading view has no done marks */
+.deck[data-mode="read"] .mitem.done .rank { background: var(--accent); }
+.deck[data-mode="read"] button.tile.mitem { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "rank name"; }
+.deck.menu-deck[data-mode="read"] .bar.bottom { display: none; }
+/* a menu taller than the screen starts at its top instead of being centered out of reach */
+.deck.menu-deck[data-mode="present"] .slide.cover { align-items: flex-start; }
+.deck.menu-deck[data-mode="present"] .slide.cover .slide-inner { margin: auto; }
+@media (max-width: 900px) { .tiles.menu { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .tiles.menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .tiles.menu { grid-template-columns: 1fr; } }
+
 @media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
+
+/* Printing, which is how the deck is saved as a PDF: one slide to a page with every step shown, on a page shaped like
+   the screen (13.333in by 7.5in, the widescreen slide size). The type is sized from the page, as it is from the
+   window on screen, so a browser that keeps its own paper size still gets whole slides. */
+@page { size: 13.333in 7.5in; margin: 0; }
+@media print {
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    --paper: #ffffff; --surface: #ffffff; --ink: #162033; --muted: #586276; --rule: #d2d8e3;
+    --accent: #a11d33; --accent-soft: #f7e6e9; --fill: #dfe7f2; --edge: #6b7588; color-scheme: light;
+  }
+  html, body { height: auto !important; background: #ffffff !important; }
+  .deck[data-mode] {
+    display: block !important; height: auto !important; font-size: min(3vh, 1.75vw) !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .bar, .progress, .skip, .keys, #live, .mtools, .tdone, .vote-foot, .asyframe, figure.asy3d figcaption { display: none !important; }
+  .deck[data-mode] .stage { display: block !important; overflow: visible !important; }
+  .deck[data-mode] .slide {
+    position: static !important; display: block !important; overflow: visible !important; visibility: visible !important;
+    border: 0 !important; padding: 1.3em max(16px, 4.5vw) 1em !important;
+    break-after: page; break-inside: avoid;
+  }
+  .deck[data-mode] .slide:last-of-type { break-after: auto; }
+  .deck[data-mode] .step:not(.shown) { visibility: visible !important; }
+  figure.asy3d .asybox img { visibility: visible !important; }
+  mjx-container[display="true"] { overflow: visible !important; }
+  /* the page is as wide as a screen whatever width the browser reports while printing, so the narrow-window layouts are set aside */
+  .cols { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important; }
+  h1 { font-size: 2.5em !important; }
+  .slide.cover h1 { font-size: 2.1em !important; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .tiles.menu { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  /* the menu prints as a list of contents */
+  .deck[data-mode] .vote.menu .rank { display: grid !important; background: var(--accent) !important; }
+  .deck[data-mode] button.tile.mitem { grid-template-columns: auto minmax(0, 1fr) !important; grid-template-areas: "rank name" !important; background: #ffffff !important; }
+  .deck[data-mode] .vote.menu .vote-head p { display: none !important; }
+}
 </style>
 <script>
 window.MathJax = {
   tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
   svg: { fontCache: "global" },
-  options: { enableMenu: false }
+  options: { menuOptions: { settings: { inTabOrder: false } } }
 };
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
 </head>
 <body>
 <div class="deck" id="deck" data-mode="present">
+<button type="button" class="skip" id="btn-skip">Reading view: every slide on one page</button>
 
 <header class="bar top">
   <div class="course">MATH 14 <span>/</span> Final Exam Review</div>
   <div class="group">
+    <button type="button" id="btn-list">Menu</button>
     <button type="button" id="btn-mode">Read all</button>
+    <button type="button" id="btn-keys" aria-expanded="false" aria-controls="keys">Keys</button>
+    <button type="button" id="btn-pdf">Save as PDF</button>
     <button type="button" id="btn-full">Full screen</button>
   </div>
 </header>
+<div class="keys" id="keys" role="region" aria-labelledby="keys-title" hidden>
+  <h2 id="keys-title" tabindex="-1">Keyboard</h2>
+  <dl>
+    <dt><kbd>Right arrow</kbd> <kbd>Space</kbd></dt><dd><span data-needs="step">Next step, then next slide</span><span data-needs="nostep">Next slide</span></dd>
+    <dt><kbd>Left arrow</kbd></dt><dd><span data-needs="step">Back one step</span><span data-needs="nostep">Back one slide</span></dd>
+    <dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>First slide, last slide</dd>
+    <dt data-needs="step"><kbd>S</kbd></dt><dd data-needs="step">Show every step on this slide</dd>
+    <dt><kbd>O</kbd></dt><dd>Switch between the slides and the reading view</dd>
+    <dt><kbd>M</kbd></dt><dd>Go to the menu of problems</dd>
+    <dt data-needs="asy">3D figures</dt><dd data-needs="asy">Tab to the figure, then <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> rotate, <kbd>+</kbd> <kbd>&minus;</kbd> zoom, <kbd>H</kbd> resets</dd>
+  </dl>
+  <div class="group">
+    <label for="chk-letters"><input type="checkbox" id="chk-letters" checked> <span data-needs="step">Use the letter keys S, O and M</span><span data-needs="nostep">Use the letter keys O and M</span></label>
+    <button type="button" id="btn-keys-close">Close</button>
+  </div>
+</div>
 <div class="progress" aria-hidden="true"><i id="bar"></i></div>
 
 <main class="stage" id="stage">
@@ -243,37 +406,19 @@ window.MathJax = {
   <div class="slide-inner">
     <p class="eyebrow"><span>MATH 14, Calculus and Analytic Geometry IV</span></p>
     <h1>Final Exam Review</h1>
-    <p class="lede">Two sessions, six problems each. Try each one before the solution goes up.</p>
-    <div class="sessions">
-      <div class="table-wrap">
-      <table class="plan">
-        <tbody>
-          <tr class="grp"><td colspan="2">Session 1: Problems 1&ndash;6</td></tr>
-          <tr><td colspan="2">Curves, line integrals and multiple integrals</td></tr>
-        </tbody>
-      </table>
-      </div>
-      <div class="table-wrap">
-      <table class="plan">
-        <tbody>
-          <tr class="grp"><td colspan="2">Session 2: Problems 7&ndash;12</td></tr>
-          <tr><td colspan="2">Applications and the big theorems</td></tr>
-        </tbody>
-      </table>
-      </div>
-    </div>
+    <div class="vote" data-part="1"></div>
   </div>
 </section>
 
 <!-- ============ Problem 1 ============ -->
 <section class="slide" id="p1" data-session="1" data-problem="1" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 1</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 1</span></p>
     <h2>A spiral on a cone</h2>
     <div class="body">
       <p>Consider the curve</p>
       \[ \mathbf r(t)=\langle e^t\cos t,\; e^t\sin t,\; e^t\rangle, \qquad -\infty\lt t\lt\infty. \]
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Show that the curve lies on the cone \(z=\sqrt{x^2+y^2}.\)</div></li>
         <li data-p="b"><div>Find the length of the curve from \((1,0,1)\) up to the point where \(z=3.\)</div></li>
         <li data-p="c"><div>As \(t\to-\infty,\) the curve winds around the cone infinitely many times while it approaches the origin. Is the length of the part of the curve with \(t\le 0\) finite or infinite? Justify your answer.</div></li>
@@ -282,16 +427,15 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 2 ============ -->
 <section class="slide" id="p2" data-session="1" data-problem="2" data-min="12">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 2</span><span>12 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 2</span></p>
     <h2>A vector field and a circle</h2>
     <div class="body">
       <p>Let \(C\) be the circle \(x^2+y^2=4,\) traversed counterclockwise, and let</p>
       \[ \mathbf F=\langle x-y,\;x\rangle. \]
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Compute the circulation of \(\mathbf F\) around \(C,\) \(\displaystyle\oint_C \mathbf F\cdot\mathbf T\,ds.\)</div></li>
         <li data-p="b"><div>Compute the outward flux of \(\mathbf F\) across \(C,\) \(\displaystyle\oint_C \mathbf F\cdot\mathbf n\,ds.\)</div></li>
       </ol>
@@ -299,16 +443,15 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 3 ============ -->
 <section class="slide" id="p3" data-session="1" data-problem="3" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 3</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 3</span></p>
     <h2>A field with an unknown constant</h2>
     <div class="body">
       <p>Let \(a\) be a constant and</p>
       \[ \mathbf F=(2xz+y^2)\,\mathbf i+a\,xy\,\mathbf j+(x^2+3z^2)\,\mathbf k. \]
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Find the value of \(a\) for which \(\mathbf F\) is conservative.</div></li>
         <li data-p="b"><div>For that value of \(a,\) find a potential function \(f\) with \(\nabla f=\mathbf F.\)</div></li>
         <li data-p="c"><div>For that value of \(a,\) find the work done by \(\mathbf F\) along the curve
@@ -318,11 +461,10 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 4 ============ -->
 <section class="slide" id="p4" data-session="1" data-problem="4" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 4</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 4</span></p>
     <h2>An iterated integral</h2>
     <div class="body">
       <p>Evaluate</p>
@@ -331,11 +473,10 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 5 ============ -->
 <section class="slide" id="p5" data-session="1" data-problem="5" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 5</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 5</span></p>
     <h2>Another iterated integral</h2>
     <div class="body">
       <p>Evaluate</p>
@@ -344,15 +485,14 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 6 ============ -->
 <section class="slide" id="p6" data-session="1" data-problem="6" data-min="13">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 6</span><span>13 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 6</span></p>
     <h2>A solid between a cone and a sphere</h2>
     <div class="body">
       <p>Let \(E\) be the solid inside the sphere \(x^2+y^2+z^2=4\) and above the cone \(z=\sqrt{x^2+y^2}.\)</p>
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Set up the volume of \(E\) as an iterated triple integral in two different coordinate systems.</div></li>
         <li data-p="b"><div>Find the volume of \(E.\)</div></li>
       </ol>
@@ -360,20 +500,10 @@ window.MathJax = {
   </div>
 </section>
 
-
-<!-- ============ Session 2 ============ -->
-<section class="slide cover" id="session-2" data-session="2">
-  <div class="slide-inner">
-    <p class="eyebrow"><span>MATH 14 Final Exam Review</span></p>
-    <h1>Session 2</h1>
-    <p class="lede">Problems 7&ndash;12: applications and the big theorems. Try each one before the solution goes up.</p>
-  </div>
-</section>
-
 <!-- ============ Problem 7 ============ -->
-<section class="slide" id="p7" data-session="2" data-problem="7" data-min="11">
+<section class="slide" id="p7" data-session="1" data-problem="7" data-min="11">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 7</span><span>11 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 7</span></p>
     <h2>The balance point of a plate</h2>
     <div class="body">
       <p>A thin plate of constant density \(\delta=1\) occupies the region between the parabola \(y=4-x^2\) and the \(x\)-axis. Find its center of mass.</p>
@@ -381,15 +511,14 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 8 ============ -->
-<section class="slide" id="p8" data-session="2" data-problem="8" data-min="10">
+<section class="slide" id="p8" data-session="1" data-problem="8" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 8</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 8</span></p>
     <h2>Integrals over an ellipse</h2>
     <div class="body">
       <p>Let \(R\) be the region inside the ellipse \(\dfrac{x^2}{9}+\dfrac{y^2}{4}=1.\)</p>
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Find the area of \(R.\)</div></li>
         <li data-p="b"><div>Evaluate \(\displaystyle\iint_R x^2\;dA.\)</div></li>
       </ol>
@@ -397,15 +526,14 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 9 ============ -->
-<section class="slide" id="p9" data-session="2" data-problem="9" data-min="11">
+<section class="slide" id="p9" data-session="1" data-problem="9" data-min="11">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 9</span><span>11 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 9</span></p>
     <h2>A saddle-shaped surface</h2>
     <div class="body">
       <p>Let \(S\) be the part of the surface \(z=xy\) that lies inside the cylinder \(x^2+y^2=1,\) oriented by its upward unit normal \(\hat{\mathbf n}.\)</p>
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Find the area of \(S.\)</div></li>
         <li data-p="b"><div>Find the flux of \(\mathbf F=\langle -y,\;x,\;3\rangle\) through \(S,\) \(\displaystyle\iint_S \mathbf F\cdot\hat{\mathbf n}\;d\sigma.\)</div></li>
       </ol>
@@ -413,16 +541,15 @@ window.MathJax = {
   </div>
 </section>
 
-
 <!-- ============ Problem 10 ============ -->
-<section class="slide" id="p10" data-session="2" data-problem="10" data-min="12">
+<section class="slide" id="p10" data-session="1" data-problem="10" data-min="12">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 10</span><span>12 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 10</span></p>
     <h2>A vector field and a triangle</h2>
     <div class="body">
       <p>Let \(C\) be the boundary of the triangle with vertices \((0,0),\) \((2,0),\) \((0,2),\) traversed counterclockwise, and let</p>
       \[ \mathbf F=\langle x^2+y,\;3x+y^2\rangle. \]
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Find the circulation of \(\mathbf F\) around \(C,\) \(\displaystyle\oint_C \mathbf F\cdot d\mathbf r.\)</div></li>
         <li data-p="b"><div>Find the outward flux of \(\mathbf F\) across \(C,\) \(\displaystyle\oint_C \mathbf F\cdot\mathbf n\,ds.\)</div></li>
       </ol>
@@ -430,12 +557,10 @@ window.MathJax = {
   </div>
 </section>
 
-
-
 <!-- ============ Problem 11 ============ -->
-<section class="slide" id="p11" data-session="2" data-problem="11" data-min="11">
+<section class="slide" id="p11" data-session="1" data-problem="11" data-min="11">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 11</span><span>11 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 11</span></p>
     <h2>A curve on a paraboloid</h2>
     <div class="body">
       <p>Let \(C\) be the curve where the plane \(z=2y\) meets the paraboloid \(z=x^2+y^2,\) oriented counterclockwise when viewed from above. Evaluate</p>
@@ -444,17 +569,15 @@ window.MathJax = {
   </div>
 </section>
 
-
-
 <!-- ============ Problem 12 ============ -->
-<section class="slide" id="p12" data-session="2" data-problem="12" data-min="10">
+<section class="slide" id="p12" data-session="1" data-problem="12" data-min="10">
   <div class="slide-inner">
-    <p class="eyebrow"><span class="tag">Problem 12</span><span>10 min</span></p>
+    <p class="eyebrow"><span class="tag">Problem 12</span></p>
     <h2>Flux out of a closed cylinder</h2>
     <div class="body">
       <p>Let \(E\) be the solid cylinder \(x^2+y^2\le 4,\) \(0\le z\le 3,\) and let \(S\) be its boundary (side, top and bottom), oriented outward. Let</p>
       \[ \mathbf F=\langle x,\;y,\;z^2\rangle. \]
-      <ol class="parts">
+      <ol class="parts" role="list">
         <li data-p="a"><div>Find the outward flux of \(\mathbf F\) through \(S.\)</div></li>
         <li data-p="b"><div>Find the outward flux of \(\mathbf F\) through the side of the cylinder alone.</div></li>
       </ol>
@@ -462,31 +585,274 @@ window.MathJax = {
   </div>
 </section>
 
-
 </main>
 
 <footer class="bar bottom">
   <div class="group nav">
     <button type="button" id="btn-prev">Back</button>
-    <span class="count" id="count">1 / 1</span>
+    <span class="count" id="count"></span>
     <button type="button" id="btn-next" class="primary">Next</button>
-  </div>
-  <div class="group">
-    <span class="clock" id="pclock" hidden></span>
-    <button type="button" id="btn-ptimer" hidden>Start</button>
-    <button type="button" id="btn-preset" hidden>Reset</button>
-    <span class="clock" id="sclock">Session 1 00:00 <small>of 65:00</small></span>
-    <button type="button" id="btn-session">Start session</button>
+    <button type="button" id="btn-all">Show all steps</button>
   </div>
 </footer>
+<div class="vh" id="live" role="status"></div>
 </div>
 
+<script>window.REVIEW_MENU = {"note": "Choose a problem. Menu, at the top, comes back to this list.", "topics": {"1": "Arc length of a space curve", "2": "Circulation and flux around a closed curve", "3": "Conservative fields and potential functions", "4": "Reversing the order of integration", "5": "Double integrals in polar coordinates", "6": "Triple integrals in cylindrical and spherical coordinates", "7": "Center of mass of a thin plate", "8": "Change of variables and the Jacobian", "9": "Surface area and flux through a surface", "10": "Green’s theorem (circulation and flux)", "11": "Stokes’ theorem", "12": "The divergence theorem"}};</script>
 <script>
 (function () {
   var deck = document.getElementById("deck");
   var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
   var el = function (id) { return document.getElementById(id); };
   var i = 0;
+
+  /* ---------- order of play ----------
+     Each part's cover lists its problems. Votes typed there (or a tapped order) decide the order in which the
+     problems are presented. A slide marked data-follows="a,b" comes after whichever of problems a and b is later. */
+  var parts = {}, probs = {}, redo = [], order = [], picking = {};
+  slides.forEach(function (s, k) {
+    var part = s.getAttribute("data-session") || "1";
+    if (!parts[part]) parts[part] = { cover: null, probs: [] };
+    if (s.classList.contains("cover")) { parts[part].cover = k; return; }
+    var f = s.getAttribute("data-follows");
+    if (f) { redo.push({ idx: k, of: f.split(","), part: part }); return; }
+    var n = s.getAttribute("data-problem");
+    if (!n) return;
+    if (!probs[n]) {
+      var h = s.querySelector("h2");
+      probs[n] = { part: part, title: h ? h.textContent : "", min: Number(s.getAttribute("data-min")) || 0, slides: [] };
+      parts[part].probs.push(n);
+    }
+    probs[n].slides.push(k);
+  });
+  var KEY = "math14-final-review-order";
+  /* A section's own copy of the deck carries window.REVIEW_ORDER: the hands counted in that section's vote.
+     The order of play is then fixed, and each cover lists the problems in that order instead of asking for votes. */
+  var FIXED = window.REVIEW_ORDER || null;
+  if (FIXED) KEY += "-" + FIXED.id;
+  /* The menu copy carries window.REVIEW_MENU: the problems stay in numerical order, the cover is a menu of all of
+     them, and there are no clocks. */
+  var MENU = window.REVIEW_MENU || null;
+  if (MENU) { KEY += "-menu"; deck.classList.add("menu-deck"); }
+  var TIMED = !!el("sclock");
+  /* The students' copy of the deck has the problems without their solutions, so it has no steps to reveal and no
+     done marks to set: the controls for those, and the Keys rows that only apply to them, are hidden. */
+  var STEPS = !!document.querySelector(".step");
+  var NEEDS = { step: STEPS, nostep: !STEPS, asy: !!document.querySelector("figure.asy3d") };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-needs]"), function (n) { n.hidden = !NEEDS[n.getAttribute("data-needs")]; });
+  el("btn-all").hidden = !STEPS;
+  var state = { votes: {}, picks: {}, done: {} };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && saved.votes && saved.picks && saved.done) state = saved;
+  } catch (e) {}
+  if (FIXED) {
+    state.votes = {}; state.picks = {};
+    Object.keys(FIXED.hands).forEach(function (n) { state.votes[n] = FIXED.hands[n]; });
+  }
+  if (MENU) { state.votes = {}; state.picks = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function setText(node, s) { if (node && node.textContent !== s) node.textContent = s; }
+  function setHTML(node, s) { if (node && node.getAttribute("data-h") !== s) { node.innerHTML = s; node.setAttribute("data-h", s); } }
+  /* a control that is switched off stays focusable, so the keyboard focus is never lost with it */
+  function setOff(b, off) { if (off) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); }
+  function isOff(b) { return b.getAttribute("aria-disabled") === "true"; }
+
+  /* ---------- for screen readers: say what changed, and keep the focus on something visible ---------- */
+  var liveT = null;
+  function say(msg) {
+    var box = el("live");
+    clearTimeout(liveT); box.textContent = "";
+    liveT = setTimeout(function () { box.textContent = msg; }, 80);
+  }
+  function slideName(s) {
+    var tag = s.querySelector(".eyebrow .tag"), h = s.querySelector("h1, h2");
+    return (tag ? tag.textContent + ". " : "") + (h ? h.textContent : "");
+  }
+  function focusSlide(s) {
+    var h = s.querySelector("h1, h2");
+    if (!h) return;
+    h.setAttribute("tabindex", "-1");
+    try { h.focus({ preventScroll: mode() === "present" }); } catch (e) { h.focus(); }
+  }
+  function jump(k) {
+    if (mode() === "read") slides[k].scrollIntoView(); else show(k);
+    focusSlide(slides[k]);
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ranked(part) {
+    var picks = (state.picks[part] || []).filter(function (n) { return probs[n] && probs[n].part === part; });
+    var rest = parts[part].probs.filter(function (n) { return picks.indexOf(n) < 0; });
+    rest.sort(function (a, b) { return (Number(state.votes[b]) || 0) - (Number(state.votes[a]) || 0) || Number(a) - Number(b); });
+    return picks.concat(rest);
+  }
+  function buildOrder() {
+    order = [];
+    Object.keys(parts).sort().forEach(function (part) {
+      var P = parts[part], seq = ranked(part), tail = {};
+      if (P.cover !== null) order.push(P.cover);
+      redo.forEach(function (r) {
+        if (r.part !== part) return;
+        var later = r.of.slice().sort(function (a, b) { return seq.indexOf(a) - seq.indexOf(b); }).pop();
+        (tail[later] = tail[later] || []).push(r.idx);
+        slides[r.idx].setAttribute("data-problem", later);
+        slides[r.idx].setAttribute("data-min", probs[later].min);
+      });
+      seq.forEach(function (n) { order = order.concat(probs[n].slides, tail[n] || []); });
+    });
+    slides.forEach(function (s, k) { if (order.indexOf(k) < 0) order.push(k); });
+  }
+  function buildVote(part) {
+    var box = document.querySelector('.vote[data-part="' + part + '"]');
+    if (!box) return;
+    if (MENU) {
+      var menu = '<div class="vote-head"><h2 id="vote-title-' + part + '">Problems</h2><p>' + esc(MENU.note) + '</p></div>' +
+        '<ol class="tiles menu" role="list" aria-labelledby="vote-title-' + part + '">';
+      parts[part].probs.forEach(function (n) {
+        menu += '<li><button type="button" class="tile mitem" data-open="' + n + '" id="btn-open-' + n + '">' +
+          '<span class="rank" aria-hidden="true">' + n + '</span>' +
+          '<span class="ttitle"><span class="vh">Problem ' + n + ': </span>' + esc(MENU.topics[n] || probs[n].title) + '</span>' +
+          '<span class="tdone" hidden><span class="vh">, </span>Done</span></button></li>';
+      });
+      menu += '</ol>';
+      if (STEPS) menu = menu.replace('</p></div>', '</p><span class="mtools"><span id="status-' + part + '"></span>' +
+        '<button type="button" data-clear="' + part + '" id="btn-clear-' + part + '">Clear the done marks</button></span></div>');
+      box.classList.add("menu");
+      box.innerHTML = menu;
+      return;
+    }
+    if (FIXED) {
+      var fixed = '<div class="vote-head"><h2 id="vote-title-' + part + '">Order of play</h2><p>' + esc(FIXED.note) + '</p></div>' +
+        '<ol class="tiles" role="list" aria-labelledby="vote-title-' + part + '">';
+      ranked(part).forEach(function (n) {
+        var h = FIXED.hands[n];
+        fixed += '<li class="tile" data-n="' + n + '"><span class="rank"></span>' +
+          '<span class="tname"><span class="thead"><strong>Problem ' + n + '</strong><span class="tdone" hidden>Done</span></span>' +
+          '<span class="ttitle">' + esc(FIXED.topics[n] || probs[n].title) + '</span></span>' +
+          '<span class="thands">' + h + (h === 1 ? " hand" : " hands") + '</span>' +
+          '<button type="button" class="topen" data-open="' + n + '" id="btn-open-' + n + '">Open<span class="vh"> Problem ' + n + '</span></button></li>';
+      });
+      fixed += '</ol><div class="vote-foot"><p class="vote-text"><span class="vote-order" id="order-' + part + '"></span><span id="status-' + part + '"></span></p>' +
+        '<span class="group"><button type="button" class="primary" data-begin="' + part + '" id="btn-begin-' + part + '"></button></span></div>';
+      box.classList.add("fixed");
+      box.innerHTML = fixed;
+      return;
+    }
+    var html = '<div class="vote-head"><h2 id="vote-title-' + part + '">Problems in Part ' + part + '</h2>' +
+      '<p id="vote-help-' + part + '"></p></div>' +
+      '<ul class="tiles" role="list" aria-labelledby="vote-title-' + part + '">';
+    parts[part].probs.forEach(function (n) {
+      var v = state.votes[n] != null ? state.votes[n] : "";
+      html += '<li class="tile" data-n="' + n + '"><span class="rank"></span>' +
+        '<span class="tname"><span class="thead"><strong>Problem ' + n + '</strong><span class="tdone" hidden>Done</span></span><span class="ttitle">' + esc(probs[n].title) + '</span></span>' +
+        '<label class="tvotes" for="votes-' + n + '"><span>Votes<span class="vh"> for Problem ' + n + '</span></span>' +
+        '<input type="number" min="0" step="1" inputmode="numeric" id="votes-' + n + '" value="' + v + '"></label>' +
+        '<button type="button" class="tpick" data-pickone="' + n + '" id="btn-pickone-' + n + '" aria-pressed="false" hidden>Pick<span class="vh"> Problem ' + n + '</span></button>' +
+        '<button type="button" class="topen" data-open="' + n + '" id="btn-open-' + n + '">Open<span class="vh"> Problem ' + n + '</span></button></li>';
+    });
+    html += '</ul><div class="vote-foot"><p class="vote-text"><span class="vote-order" id="order-' + part + '" role="status"></span><span id="status-' + part + '"></span></p>' +
+      '<span class="group"><button type="button" data-pick="' + part + '" id="btn-pick-' + part + '"></button>' +
+      '<button type="button" data-clear="' + part + '" id="btn-clear-' + part + '">Clear<span class="vh"> the votes, the order and the done marks for Part ' + part + '</span></button>' +
+      '<button type="button" class="primary" data-begin="' + part + '" id="btn-begin-' + part + '"></button></span></div>';
+    box.innerHTML = html;
+  }
+  function paintVote() {
+    Object.keys(parts).forEach(function (part) {
+      var box = document.querySelector('.vote[data-part="' + part + '"]');
+      if (!box) return;
+      if (MENU) {
+        var all = parts[part].probs, nd = 0;
+        all.forEach(function (n) {
+          var b = el("btn-open-" + n);
+          b.classList.toggle("done", !!state.done[n]);
+          b.querySelector(".tdone").hidden = !state.done[n];
+          if (state.done[n]) nd++;
+        });
+        if (!STEPS) return;
+        setText(el("status-" + part), nd ? nd + " of " + all.length + " problems done" : "");
+        setOff(el("btn-clear-" + part), !nd);
+        return;
+      }
+      var seq = ranked(part), picks = state.picks[part] || [], on = !!picking[part];
+      var left = seq.filter(function (n) { return !state.done[n]; });
+      box.classList.toggle("picking", on);
+      seq.forEach(function (n, k) {
+        var tile = box.querySelector('.tile[data-n="' + n + '"]'), picked = picks.indexOf(n) >= 0;
+        setHTML(tile.querySelector(".rank"), (on && !picked) ? "" : '<span class="vh">Position </span>' + (k + 1));
+        tile.classList.toggle("done", !!state.done[n]);
+        tile.classList.toggle("picked", picked);
+        tile.querySelector(".tdone").hidden = !state.done[n];
+        var tv = tile.querySelector(".tvotes"), pb = tile.querySelector(".tpick");
+        if (tv) tv.hidden = on;
+        if (pb) { pb.hidden = !on; pb.setAttribute("aria-pressed", picked ? "true" : "false"); }
+      });
+      setText(el("vote-help-" + part), on
+        ? "Choose Pick on each problem, in the order you want to present them."
+        : "Enter the number of votes for each problem. The problem with the most votes is presented first.");
+      setText(el("order-" + part), on
+        ? (picks.length ? "Chosen so far: " + picks.join(", ") + "." : "Choose the problems in the order you want.")
+        : "Order of play: " + seq.join(", "));
+      var mins = left.reduce(function (a, n) { return a + probs[n].min; }, 0);
+      var clock = Math.max(0, 65 * 60 - (sessT[part] || 0));
+      setText(el("status-" + part), left.length + " of " + seq.length + " problems left · " + mins + " min planned · " + fmt(clock) + " left on the clock");
+      setText(el("btn-pick-" + part), on ? "Finish" : "Set order by hand");
+      var b = el("btn-begin-" + part);
+      setText(b, left.length ? "Go to Problem " + left[0] : "All problems done");
+      setOff(b, !left.length);
+    });
+  }
+  function openProblem(n) { jump(probs[n].slides[0]); }
+  function reorder() { save(); buildOrder(); render(); }
+  function togglePick(n) {
+    var part = probs[n].part, pk = state.picks[part] = state.picks[part] || [], at = pk.indexOf(n);
+    var a = document.activeElement, fromButton = !!(a && a.classList && a.classList.contains("tpick"));
+    if (at >= 0) pk.splice(at, 1); else pk.push(n);
+    if (pk.length === parts[part].probs.length) picking[part] = false;
+    reorder();
+    if (!picking[part] && fromButton) el("btn-begin-" + part).focus();
+  }
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.id || t.id.indexOf("votes-") !== 0) return;
+    var n = t.id.slice(6), v = parseInt(t.value, 10), part = probs[n].part;
+    if (isNaN(v) || v < 0) delete state.votes[n]; else state.votes[n] = v;
+    state.picks[part] = []; picking[part] = false;
+    reorder();
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, part;
+    if (!t || !t.closest) return;
+    if ((b = t.closest("[data-open]"))) { openProblem(b.getAttribute("data-open")); return; }
+    if ((b = t.closest("[data-pickone]"))) { togglePick(b.getAttribute("data-pickone")); return; }
+    if ((b = t.closest("[data-begin]"))) {
+      var left = ranked(b.getAttribute("data-begin")).filter(function (n) { return !state.done[n]; });
+      if (left.length) openProblem(left[0]);
+      return;
+    }
+    if ((b = t.closest("[data-pick]"))) {
+      part = b.getAttribute("data-pick");
+      picking[part] = !picking[part];
+      if (picking[part]) state.picks[part] = [];
+      reorder(); return;
+    }
+    if ((b = t.closest("[data-clear]"))) {
+      if (isOff(b)) return;
+      part = b.getAttribute("data-clear");
+      parts[part].probs.forEach(function (n) {
+        delete state.votes[n]; delete state.done[n];
+        var inp = el("votes-" + n); if (inp) inp.value = "";
+      });
+      state.picks[part] = []; picking[part] = false;
+      reorder();
+      if (MENU) say("The done marks are cleared.");
+      return;
+    }
+    var tile = t.closest(".tile");
+    if (tile && !t.closest("input, button, label")) {
+      var n = tile.getAttribute("data-n");
+      if (picking[probs[n].part]) togglePick(n);
+    }
+  });
 
   function mode() { return deck.getAttribute("data-mode"); }
   function setMode(m) {
@@ -495,38 +861,69 @@ window.MathJax = {
     if (m === "read") slides[i].scrollIntoView();
     else el("stage").scrollTop = 0;
     render();
+    fitMath();
   }
   function pendingStep() { return slides[i].querySelector(".step:not(.shown)"); }
+  function pos() { return Math.max(0, order.indexOf(i)); }
   function render() {
+    var p = pos();
     slides.forEach(function (s, k) { s.classList.toggle("active", k === i); });
-    el("count").textContent = (i + 1) + " / " + slides.length;
-    el("bar").style.width = (100 * i / (slides.length - 1)) + "%";
-    el("btn-prev").disabled = i === 0 && !slides[i].querySelector(".step.shown");
+    setHTML(el("count"), '<span class="vh">Slide </span>' + (p + 1) + '<span aria-hidden="true"> / </span><span class="vh"> of </span>' + order.length);
+    el("bar").style.width = (100 * p / (order.length - 1)) + "%";
+    setOff(el("btn-prev"), p === 0 && !slides[i].querySelector(".step.shown"));
     var more = pendingStep();
-    el("btn-next").textContent = more ? "Next step" : "Next";
-    el("btn-next").disabled = !more && i === slides.length - 1;
+    setText(el("btn-next"), more ? "Next step" : "Next");
+    setOff(el("btn-next"), !more && p === order.length - 1);
+    setOff(el("btn-all"), !more);
+    /* a problem is done once the last step of its last slide is on screen */
+    var n = slides[i].getAttribute("data-problem");
+    if (n && probs[n] && !slides[i].hasAttribute("data-follows") && !state.done[n] && !more &&
+        i === probs[n].slides[probs[n].slides.length - 1] && slides[i].querySelector(".step")) {
+      state.done[n] = true; save();
+    }
     syncProblem();
+    paintVote();
   }
   function show(n) {
+    var was = document.activeElement;
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides[i].scrollTop = 0;
     try { history.replaceState(null, "", "#" + slides[i].id); } catch (e) {}
     render();
+    say("Slide " + (pos() + 1) + " of " + order.length + ". " + slideName(slides[i]));
+    /* if the focus was inside the slide that just left the screen, bring it along */
+    if (was && was !== document.body && el("stage").contains(was) && !slides[i].contains(was)) focusSlide(slides[i]);
   }
   function next() {
     var more = pendingStep();
-    if (more) { more.classList.add("shown"); render(); }
-    else if (i < slides.length - 1) show(i + 1);
+    if (more) {
+      more.classList.add("shown"); render();
+      say("Step " + slides[i].querySelectorAll(".step.shown").length + " of " + slides[i].querySelectorAll(".step").length + " shown.");
+    }
+    else if (pos() < order.length - 1) show(order[pos() + 1]);
   }
   function prev() {
     var shown = slides[i].querySelectorAll(".step.shown");
-    if (shown.length) { shown[shown.length - 1].classList.remove("shown"); render(); }
-    else if (i > 0) show(i - 1);
+    if (shown.length) { shown[shown.length - 1].classList.remove("shown"); render(); say("Step " + shown.length + " hidden."); }
+    else if (pos() > 0) show(order[pos() - 1]);
   }
-  function revealAll() {
-    Array.prototype.forEach.call(slides[i].querySelectorAll(".step"), function (s) { s.classList.add("shown"); });
+  function revealAll(quiet) {
+    var steps = slides[i].querySelectorAll(".step");
+    Array.prototype.forEach.call(steps, function (s) { s.classList.add("shown"); });
     render();
+    if (quiet !== true && steps.length) say("All " + steps.length + " steps shown.");
   }
+  /* a displayed equation that is wider than its column scrolls sideways; make it reachable from the keyboard */
+  function fitMath() {
+    Array.prototype.forEach.call(document.querySelectorAll('mjx-container[display="true"]'), function (m) {
+      if (m.scrollWidth > m.clientWidth + 1) m.setAttribute("tabindex", "0"); else m.removeAttribute("tabindex");
+    });
+  }
+  var fitT = null;
+  window.addEventListener("resize", function () { clearTimeout(fitT); fitT = setTimeout(fitMath, 200); });
+  window.addEventListener("load", function () {
+    try { window.MathJax.startup.promise.then(fitMath); } catch (e) {}
+  });
 
   /* timers */
   var prob = null, allot = 0, remain = 0, pRun = false, sessT = {}, sRun = false, last = Date.now();
@@ -546,52 +943,124 @@ window.MathJax = {
     paint();
   }
   function paint() {
+    if (!TIMED) return;
     var has = !!prob;
     el("pclock").hidden = el("btn-ptimer").hidden = el("btn-preset").hidden = !has;
     if (has) {
-      el("pclock").textContent = "Problem " + prob + "  " + fmt(remain);
+      setText(el("pclock"), "Problem " + prob + "  " + fmt(remain));
       el("pclock").classList.toggle("done", remain <= 0);
-      el("btn-ptimer").textContent = pRun ? "Pause" : "Start";
-      el("btn-ptimer").disabled = remain <= 0;
+      setText(el("btn-ptimer"), pRun ? "Pause" : "Start");
+      setOff(el("btn-ptimer"), remain <= 0);
     }
     var sess = sessT[cur()] || 0;
-    el("sclock").innerHTML = "Session " + cur() + " " + fmt(sess) + " <small>of 65:00</small>";
+    setHTML(el("sclock"), "Part " + cur() + " " + fmt(sess) + " <small>of 65:00</small>");
     el("sclock").classList.toggle("done", sess >= 65 * 60);
-    el("btn-session").textContent = sRun ? "Pause session" : (sess > 0 ? "Resume session" : "Start session");
+    setText(el("btn-session"), sRun ? "Pause clock" : (sess > 0 ? "Resume clock" : "Start clock"));
   }
-  setInterval(function () {
+  if (TIMED) setInterval(function () {
     var now = Date.now(), d = (now - last) / 1000; last = now;
     if (sRun) sessT[cur()] = (sessT[cur()] || 0) + d;
     if (pRun) { remain -= d; if (remain <= 0) { remain = 0; pRun = false; } }
     if (sRun || pRun) paint();
+    if (sRun && slides[i].classList.contains("cover")) paintVote();
   }, 250);
-  el("btn-ptimer").addEventListener("click", function () { pRun = !pRun; if (pRun) sRun = true; last = Date.now(); paint(); });
-  el("btn-preset").addEventListener("click", function () { pRun = false; remain = allot; paint(); });
-  el("btn-session").addEventListener("click", function () { sRun = !sRun; last = Date.now(); paint(); });
+  if (TIMED) {
+    el("btn-ptimer").addEventListener("click", function () { if (isOff(this)) return; pRun = !pRun; if (pRun) sRun = true; last = Date.now(); paint(); });
+    el("btn-preset").addEventListener("click", function () { pRun = false; remain = allot; paint(); });
+    el("btn-session").addEventListener("click", function () { sRun = !sRun; last = Date.now(); paint(); });
+  }
 
   /* controls */
   el("btn-next").addEventListener("click", next);
   el("btn-prev").addEventListener("click", prev);
-  el("btn-mode").addEventListener("click", function () { setMode(mode() === "present" ? "read" : "present"); });
+  el("btn-mode").addEventListener("click", function () { autoView = false; setMode(mode() === "present" ? "read" : "present"); });
+  el("btn-list").addEventListener("click", function () {
+    var k = mode() === "read" ? order[0] : parts[cur()].cover;
+    if (k !== null) jump(k);
+  });
+  el("btn-all").addEventListener("click", function () { revealAll(); });
+  el("btn-skip").addEventListener("click", function () { autoView = false; setMode("read"); focusSlide(slides[i]); });
+  function toggleKeys(open) {
+    var p = el("keys"), b = el("btn-keys");
+    if (open === undefined) open = p.hidden;
+    p.hidden = !open;
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) el("keys-title").focus(); else b.focus();
+  }
+  el("btn-keys").addEventListener("click", function () { toggleKeys(); });
+  el("btn-keys-close").addEventListener("click", function () { toggleKeys(false); });
+  el("chk-letters").checked = state.letters !== false;
+  el("chk-letters").addEventListener("change", function () { state.letters = this.checked; save(); });
+  /* The course notes embed the deck in a frame, which may go full screen where the book gives it allowfullscreen.
+     Where the frame may not, or the browser refuses anyway (iOS Safari for one), the deck opens in a tab of its own. */
   el("btn-full").addEventListener("click", function () {
+    var d = document, root = d.documentElement;
+    function alone() { if (window.parent !== window) window.open(location.href.split("#")[0], "_blank", "noopener"); }
     try {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen().catch(function () {});
-    } catch (e) {}
+      if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      var req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!req) { alone(); return; }
+      var p = req.call(root);
+      if (p && p.catch) p.catch(alone);
+    } catch (e) { alone(); }
+  });
+  /* Save as PDF: the browser prints the deck with the print styles above, and its print window saves the PDF.
+     It waits for the formulas and the fonts. Inside a frame (the course notes embed the deck that way) the deck opens
+     in a tab of its own and prints there, since not every browser prints a frame by itself. */
+  function whenReady(fn) {
+    var wait = [];
+    try { if (window.MathJax && MathJax.startup && MathJax.startup.promise) wait.push(MathJax.startup.promise); } catch (e) {}
+    try { if (document.fonts && document.fonts.ready) wait.push(document.fonts.ready); } catch (e) {}
+    Promise.all(wait).then(function () { setTimeout(fn, 250); }, function () { setTimeout(fn, 250); });
+  }
+  function printDeck() { whenReady(function () { try { window.focus(); window.print(); } catch (e) {} }); }
+  if (el("btn-pdf")) el("btn-pdf").addEventListener("click", function () {
+    if (window.parent !== window) {
+      var w = null;
+      try { w = window.open(location.href.split("#")[0] + "#print", "_blank"); } catch (e) {}
+      if (w) { say("The slides open in a new tab, with the print window. Choose Save as PDF as the destination."); return; }
+    }
+    say("The print window opens. Choose Save as PDF as the destination.");
+    printDeck();
+  });
+  if (location.hash === "#print") {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (document.readyState === "complete") printDeck(); else window.addEventListener("load", printDeck);
+  }
+  /* Until the reader chooses a view, the view follows the width of the window: a narrow window reads as one page,
+     and the same deck becomes slides when its frame is enlarged. */
+  var autoView = true, viewT = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(viewT);
+    viewT = setTimeout(function () {
+      if (!autoView) return;
+      var m = window.innerWidth < 720 ? "read" : "present";
+      if (m !== mode()) setMode(m);
+    }, 150);
   });
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    var k = e.key;
-    if (k === "o" || k === "O") { setMode(mode() === "present" ? "read" : "present"); return; }
+    var t = e.target, tag = t && t.tagName, k = e.key;
+    if (k === "Escape" && !el("keys").hidden) { toggleKeys(false); return; }
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    var letters = state.letters !== false;
+    if (letters && (k === "o" || k === "O")) { autoView = false; setMode(mode() === "present" ? "read" : "present"); return; }
+    if (MENU && letters && (k === "m" || k === "M")) { e.preventDefault(); el("btn-list").click(); return; }
     if (mode() !== "present") return;
+    var control = !!(t && t.closest && t.closest("a, button, summary"));          /* Space and Enter belong to the control */
+    var scroller = !!(t && t.matches && t.matches("mjx-container[tabindex]"));   /* the arrows scroll a wide equation */
     if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Enter") {
-      if ((k === " " || k === "Enter") && e.target.tagName === "BUTTON") return;
+      if ((k === " " || k === "Enter") && control) return;
+      if (k === "ArrowRight" && scroller) return;
       e.preventDefault(); next();
     }
-    else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") { e.preventDefault(); prev(); }
-    else if (k === "Home") { e.preventDefault(); show(0); }
-    else if (k === "End") { e.preventDefault(); show(slides.length - 1); }
-    else if (k === "s" || k === "S") revealAll();
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") {
+      if (k === "ArrowLeft" && scroller) return;
+      e.preventDefault(); prev();
+    }
+    else if (k === "Home") { e.preventDefault(); show(order[0]); }
+    else if (k === "End") { e.preventDefault(); show(order[order.length - 1]); }
+    else if (letters && (k === "s" || k === "S")) revealAll();
   });
   var tx = null, ty = null;
   el("stage").addEventListener("touchstart", function (e) { tx = e.changedTouches[0].clientX; ty = e.changedTouches[0].clientY; }, { passive: true });
@@ -617,7 +1086,7 @@ window.MathJax = {
     if (!d || !d.asy) return;
     var f = frames.filter(function (x) { return x.contentWindow === e.source; })[0];
     if (!f) return;
-    if (d.asy === "ready") f.closest("figure").classList.add("live");
+    if (d.asy === "ready") { f.closest("figure").classList.add("live"); f.removeAttribute("tabindex"); f.removeAttribute("aria-hidden"); }
     else if (d.asy === "key" && mode() === "present") {
       if (d.key === "ArrowRight" || d.key === "PageDown" || d.key === " ") next();
       else if (d.key === "ArrowLeft" || d.key === "PageUp") prev();
@@ -630,7 +1099,8 @@ window.MathJax = {
     for (var k = 0; k < slides.length; k++) {
       if (slides[k].id !== id) continue;
       if (mode() === "read") slides[k].scrollIntoView();
-      else { show(k); revealAll(); }
+      else { show(k); revealAll(true); }
+      focusSlide(slides[k]);
       return true;
     }
     return false;
@@ -641,6 +1111,9 @@ window.MathJax = {
     if (gotoSlide((a.getAttribute("href") || "").replace("#", ""))) e.preventDefault();
   });
   window.addEventListener("hashchange", function () { gotoSlide((location.hash || "").replace("#", "")); });
+
+  Object.keys(parts).forEach(buildVote);
+  buildOrder();
 
   var start = 0, h = (location.hash || "").replace("#", "");
   slides.forEach(function (s, k) { if (s.id === h) start = k; });
