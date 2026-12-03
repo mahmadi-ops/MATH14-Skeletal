@@ -227,7 +227,8 @@ figure.pf.tall img { max-width: 17em; }
 .asybox { position: relative; width: 100%; max-width: 21em; }
 figure.tall .asybox { max-width: 15em; }
 .asybox img { max-width: none; }
-.asyframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #ffffff; }
+.asyframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; background: #ffffff; transform-origin: 0 0; }
+.asybox { overflow: hidden; }   /* the frame is laid out larger than the box and scaled down; see sharpen() */
 figure.asy3d.live .asybox img { visibility: hidden; }
 figure.asy3d.live .asyframe { opacity: 1; pointer-events: auto; }
 figure.asy3d figcaption { opacity: 0; }
@@ -1073,6 +1074,26 @@ window.MathJax = {
 
   /* rotatable Asymptote figures: each loads in its own frame and replaces the static image once WebGL is running */
   var frames = Array.prototype.slice.call(document.querySelectorAll("iframe.asyframe"));
+  /* Asymptote sizes its WebGL canvas to the frame in CSS pixels and ignores the screen's pixel density, so on a
+     high-density screen a figure would be drawn at half (or a third) of the screen's resolution and come out blurred.
+     Each frame is therefore laid out k times as large and scaled back down by 1/k: Asymptote gets k times as many pixels
+     in each direction, and its mouse and touch code, which works in the frame's own pixels, stays correct. k is at least
+     2, which also smooths the edges on an ordinary screen, and at most 3. Asymptote leaves 10 of its pixels empty at the
+     right and the bottom of the frame; the frame is made that much larger and the box clips it, so that the canvas
+     covers the box exactly, where the still picture is. */
+  var sharpK = 0;
+  function sharpen() {
+    var k = Math.min(3, Math.max(2, Math.ceil((window.devicePixelRatio || 1) - 0.05)));
+    if (k === sharpK) return;
+    sharpK = k;
+    frames.forEach(function (f) {
+      f.style.width = "calc(" + 100 * k + "% + 10px)";
+      f.style.height = "calc(" + 100 * k + "% + 10px)";
+      f.style.transform = "scale(" + 1 / k + ")";
+    });
+  }
+  sharpen();
+  window.addEventListener("resize", sharpen);   /* the pixel density changes with the browser's zoom and the screen */
   frames.forEach(function (f) {
     try {
       var b = atob(document.getElementById("asy-" + f.getAttribute("data-asy")).textContent.trim());
