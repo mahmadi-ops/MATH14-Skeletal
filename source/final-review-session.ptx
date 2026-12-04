@@ -22,19 +22,13 @@
   deck switches to slides by itself; where the browser refuses, the deck
   opens in a tab of its own instead.
 
-  STUDENT SITE: SOLUTIONS HIDDEN (at the instructor's request, Nov 2026).
-  In this repository (MATH14-Skeletal) assets/final-review-slides.html is
-  the problems-only copy of the deck: the fifteen solution slides
-  (p1-s ... p12-s, p10-r, p11-d, p11-c) are cut out, which also removes
-  every figure, since in this deck the figures sit on the solution slides.
-  Everything else in the file is unchanged; the deck's script finds no
-  steps and hides the controls that only apply to solutions (Show all
-  steps, the done marks on the menu, their rows in the Keys panel).  To
-  release the solutions, copy assets/final-review-slides.html from
-  MATH14-Skeletal-Instructor (the full deck) over this one, and replace
-  the two paragraphs below with the two in that book's copy of this file,
-  which describe the full deck and do not say that the solutions will be
-  posted later.
+  STUDENT SITE: SOLUTIONS RELEASED (Dec 4, 2026, at the instructor's
+  request).  The problems-only copy of the deck that stood here from
+  Nov 2026 was replaced by the full deck from MATH14-Skeletal-Instructor,
+  with its fifteen solution slides (p1-s ... p12-s, p10-r, p11-d, p11-c)
+  and the figures on them, and the two paragraphs below were replaced by
+  the two in that book's copy of this file, so the section now matches
+  it from the section element on.
 
   Problem 7 is not the instructor's original: on Dec 2, 2026, at the
   instructor's request, the 3D problem (the center of mass of the solid
@@ -57,19 +51,20 @@
   <title>Final Exam Review</title>
 
   <p>
-    The slides of the final exam review: twelve problems. The first slide
-    is a menu of the twelve problems by topic. Choose a problem there;
-    <q>Menu</q>, at the top, comes back to the list from anywhere. The
-    worked solutions will be posted here later.
+    The slides of the final exam review: twelve problems, each followed by
+    its solution. The first slide is a menu of the twelve problems by
+    topic. Choose a problem there; <q>Menu</q>, at the top, comes back to
+    the list from anywhere.
   </p>
 
   <p>
     In the frame below the slides open as one scrolling page.
     <q>Full screen</q>, at the top of the frame, turns them into a
     presentation, where <q>Next</q> (or the right arrow key) moves on one
-    slide at a time. <q>Save as PDF</q> saves the whole presentation, one
-    slide to a page: choose <q>Save as PDF</q> as the destination in the
-    print window that opens. You can also
+    step or one slide at a time. <q>Save as PDF</q> saves the whole
+    presentation, one slide to a page with every solution shown in full:
+    choose <q>Save as PDF</q> as the destination in the print window that
+    opens. You can also
     <url href="external/final-review-slides.html" visual="">open the slides full size in a new tab</url>.
   </p>
 
